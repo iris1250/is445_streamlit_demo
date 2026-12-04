@@ -1,0 +1,405 @@
+#!/usr/bin/env python
+# coding: utf-8
+
+# In[108]:
+
+
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+import os
+
+
+# In[109]:
+
+
+st.set_page_config(page_title="Rocks From the Sky", layout="wide")
+
+
+# In[110]:
+
+
+st.title("Rocks From the Sky: Where on Earth Do Meteorites Land?")
+st.caption("By: Yuhsuan Chen (Iris Chen) from Group52")
+
+
+# In[111]:
+
+
+st.markdown(
+    "Every year, thousands of space rocks survive the fiery trip through our atmosphere "
+    "and reach the ground. Scientists have catalogued more than 45,000 of them. "
+    "Where do they turn up, and what are they made of? Explore the map below to find out."
+)
+
+
+# In[112]:
+
+
+def load_data():
+    df = pd.read_csv("Meteorite_Landings.csv")
+    df = df.rename(columns={"mass (g)": "mass_g", "reclat": "lat", "reclong": "lon"})
+    df = df.dropna(subset=["lat", "lon", "mass_g", "year"])
+    df = df[~((df.lat == 0) & (df.lon == 0))]
+    df = df[(df.year <= 2026) & (df.mass_g > 0)]
+    df["year"] = df["year"].astype(int)
+    df["mass_kg"] = df.mass_g / 1000
+    df["How it was discovered"] = df["fall"].map(
+        {"Fell": "Seen falling", "Found": "Found later"}
+    )
+    return df
+
+
+# In[113]:
+
+
+def load_all():
+    raw = pd.read_csv("Meteorite_Landings.csv")
+    raw = raw.rename(columns={"mass (g)": "mass_g", "reclat": "lat", "reclong": "lon"})
+    raw = raw.dropna(subset=["year"])
+    raw = raw[(raw.year >= 1800) & (raw.year <= 2025)] 
+    raw["year"] = raw.year.astype(int)
+    raw["How it was discovered"] = raw["fall"].map(
+        {"Fell": "Seen falling", "Found": "Found later"}
+    )
+    return raw
+
+df = load_data()
+raw = load_all()
+
+
+# In[126]:
+
+
+st.header("Explore every meteorite on Earth")
+
+c1, c2, c3 = st.columns([2, 2, 2])
+with c1:
+    yr = st.slider(
+        "Year discovered", int(df.year.min()), int(df.year.max()),
+        (1900, int(df.year.max())),
+    )
+with c2:
+    how = st.multiselect(
+        "How it was discovered",
+        ["Seen falling", "Found later"],
+        default=["Seen falling", "Found later"],
+    )
+with c3:
+    min_mass = st.select_slider(
+        "Minimum weight (kg)", options=[0, 0.1, 1, 10, 100, 1000], value=0
+    )
+
+view = df[
+    df.year.between(*yr)
+    & df["How it was discovered"].isin(how)
+    & (df.mass_kg >= min_mass)
+]
+
+st.write(f"Showing **{len(view):,}** meteorites.")
+
+if view.empty:
+    st.warning("No meteorites match these filters. Try widening them.")
+else:
+    plot_df = view.nlargest(8000, "mass_kg")
+    fig = px.scatter_geo(
+        plot_df,
+        lat="lat", lon="lon",
+        color="How it was discovered",
+        size="mass_kg", size_max=30,
+        hover_name="name",
+        hover_data={"year": True, "recclass": True, "mass_kg": ":.2f",
+                    "lat": False, "lon": False},
+        labels={"recclass": "Type", "mass_kg": "Weight (kg)", "year": "Year"},
+        color_discrete_map={"Seen falling": "blue", "Found later": "orange"},
+        projection="natural earth",
+        title="Where meteorites have been recovered (bigger dot = heavier rock)",
+    )
+    fig.update_layout(
+        height=650,
+        font=dict(size=16),
+        title_font_size=22,
+        legend=dict(title_font_size=16, font_size=15, orientation="h", y=-0.05),
+        margin=dict(l=0, r=0, t=60, b=0),
+    )
+    st.plotly_chart(fig, use_container_width=True)
+    if len(view) > 8000:
+        st.caption("For speed, only the 8,000 heaviest matching meteorites are drawn.")
+)
+
+
+# In[115]:
+
+
+st.header("A map of rocks... or a map of people looking?")
+st.markdown(
+    "Each dot on the map above is a piece of space rock that someone picked up and "
+    "reported to scientists. A meteorite is a chunk of rock or metal from space that "
+    "survives its fall through our atmosphere and lands on the ground. At first glance, "
+    "the map looks like a guide to where meteorites land. But notice how crowded some "
+    "places are, like Antarctica, North Africa, and the Australian outback, and how empty "
+    "others are, like the rainforests of South America and Central Africa. Meteorites "
+    "fall everywhere on Earth at roughly the same rate, so the empty spots tell us "
+    "something else: maybe nobody has been looking there, or the rocks are hard to spot."
+)
+
+
+# In[116]:
+
+
+st.header("Meteorite discoveries over time")
+
+counts = raw.groupby("year").size().reset_index(name="count")
+fig1 = px.line(
+    counts, x="year", y="count",
+    labels={"year": "Year", "count": "Meteorites recorded"},
+    title="Meteorites recorded per year, 1800 to 2025",
+)
+fig1.update_traces(line=dict(color="#2E86AB", width=3))
+for y in [1979, 1998, 2003]:
+    row = counts[counts.year == y]
+    if not row.empty:
+        fig1.add_annotation(
+            x=y, y=int(row["count"].iloc[0]), text=str(y),
+            showarrow=True, arrowhead=2, font=dict(size=16),
+        )
+fig1.update_layout(
+    height=500, font=dict(size=16), title_font_size=22,
+    margin=dict(l=0, r=0, t=60, b=0),
+)
+st.plotly_chart(fig1, use_container_width=True)
+
+st.markdown(
+    "This chart counts how many meteorites were recorded each year. Through the 1800s and "
+    "early 1900s, only a handful were recorded per year. Then the line shoots upward in "
+    "the late 20th century, with big peaks around 1979, 1998, and 2003. Did space suddenly "
+    "start throwing more rocks at us? Almost certainly not. Around the 1970s, scientists "
+    "began organized searches in Antarctica, where dark rocks stand out against white ice "
+    "and glaciers push them together into easy-to-find spots. Later, collectors and "
+    "researchers started searching deserts, where rocks also stand out and stay well "
+    "preserved."
+)
+
+
+# In[117]:
+
+
+st.header("Seen falling vs. found later")
+
+raw["decade"] = (raw.year // 10) * 10
+by_decade = (
+    raw.groupby(["decade", "How it was discovered"]).size().reset_index(name="count")
+)
+log_scale = st.checkbox("Use a log scale (makes the smaller line easier to see)", value=True)
+
+fig2 = px.line(
+    by_decade, x="decade", y="count",
+    color="How it was discovered", markers=True,
+    color_discrete_map={"Seen falling": "#E4572E", "Found later": "#2E86AB"},
+    labels={"decade": "Decade", "count": "Meteorites recorded",
+            "How it was discovered": "How it was discovered"},
+    title="Meteorites per decade: seen falling vs. found later",
+)
+fig2.update_traces(line=dict(width=3), marker=dict(size=9))
+if log_scale:
+    fig2.update_yaxes(type="log")
+fig2.update_layout(
+    height=500, font=dict(size=16), title_font_size=22,
+    legend=dict(font_size=15, title_font_size=16),
+    margin=dict(l=0, r=0, t=60, b=0),
+)
+st.plotly_chart(fig2, use_container_width=True)
+
+st.markdown(
+    "This chart splits the records into two groups. The orange line shows meteorites that "
+    "people actually watched fall from the sky, like a fireball that ended with someone "
+    "finding the rock. The blue line shows meteorites that were found later, lying on the "
+    "ground with no one having seen them land. Only about 1,100 of the more than 45,000 "
+    "meteorites in the dataset were seen falling, and that orange line stays fairly flat "
+    "for over a century. The blue line is the one that explodes. In other words, witnessing "
+    "a fall depends on luck and on people being around, while finding a meteorite depends "
+    "on effort. The growth in the dataset is almost entirely driven by the second group."
+)
+
+
+# In[125]:
+
+
+st.header("A different way to count: fireballs seen from above")
+st.markdown(
+    "Everything so far comes from meteorites that people found on the ground. But there "
+    "is another way to learn where space rocks hit Earth. U.S. government sensors detect "
+    "the bright flash of a large meteor, called a fireball, as it burns up in the "
+    "atmosphere, and nobody needs to be standing nearby for that to count. NASA's Center "
+    "for Near Earth Object Studies maps these events, with larger dots for more energetic "
+    "ones. Compare this map with our meteorite map above. A fireball is not the same thing "
+    "as a meteorite on the ground, because most of them burn up completely, so the two "
+    "maps measure different things. Still, putting them side by side is a good reminder "
+    "that how we detect something shapes the picture we end up seeing."
+)
+
+if os.path.exists("cneos_fireballs_plot.png"):
+    st.image(
+        "cneos_fireballs_plot.png",
+        caption=(
+            "Fireball events detected by U.S. government sensors. Larger dots mean more "
+            "energy. Source: NASA/JPL Center for Near Earth Object Studies (CNEOS)."
+        ),
+        use_container_width=True,
+    )
+st.link_button(
+    "Open NASA's interactive fireball map",
+    "https://cneos.jpl.nasa.gov/fireballs/",
+)
+
+
+# In[119]:
+
+
+st.header("Where did the searching happen?")
+
+located = raw.dropna(subset=["lat"]).copy()
+located["Region"] = located.lat.apply(
+    lambda x: "Antarctica" if x < -60 else "Rest of the world"
+)
+region_counts = located.groupby("Region").size().reset_index(name="count")
+ant_n = int(region_counts.loc[region_counts.Region == "Antarctica", "count"].iloc[0])
+ant_share = ant_n / len(located)
+
+fig3 = px.bar(
+    region_counts, x="Region", y="count", color="Region",
+    color_discrete_map={"Antarctica": "#2E86AB", "Rest of the world": "#9AA5B1"},
+    labels={"count": "Meteorites recorded", "Region": ""},
+    title="Antarctica vs. everywhere else",
+)
+fig3.update_layout(
+    height=450, font=dict(size=16), title_font_size=22, showlegend=False,
+    margin=dict(l=0, r=0, t=60, b=0),
+)
+st.plotly_chart(fig3, use_container_width=True)
+st.caption(
+    "For this comparison, records with a known latitude south of 60°S "
+    "(below −60°) are classified as Antarctica. All other records with a known "
+    "latitude are grouped as “Rest of the world.” The percentages describe only "
+    "records in this dataset with a known latitude. They do not estimate what share "
+    "of all meteorites fall in Antarctica. The dataset reflects where meteorites "
+    "have been found and reported, which is shaped by preservation and search effort."
+)
+
+
+# In[120]:
+
+
+st.header("Why is Antarctica such a good hunting ground?")
+
+col_a, col_b = st.columns([3, 2])
+with col_a:
+    st.markdown(
+        "Antarctica works like a giant, natural collection tray. Meteorites there are dark "
+        "rocks sitting on bright white or blue ice, and there are hardly any ordinary Earth "
+        "rocks to confuse searchers, so the space rocks are easy to spot. The cold, dry "
+        "climate also keeps them in good shape for a very long time, and some of them "
+        "landed more than a million years ago. Even better, moving ice acts like a slow "
+        "conveyor belt. In certain places, called stranding zones, the shape of the land "
+        "and the flow of the ice push buried meteorites up to the surface, where they pile "
+        "up on patches of bare blue ice."
+    )
+    st.markdown(
+        "Researchers have now used a computer program that learns from patterns, together "
+        "with satellite data, to predict where the next hotspots might be. Their work also "
+        "shows the limits: if the ice gets too warm, meteorites sink out of sight, and if "
+        "the ice moves too fast, the rocks are carried away before they can pile up. "
+        "NASA's Earth Observatory notes that scientists estimate up to 300,000 more "
+        "meteorites may still be waiting on the ice. So the hotspots on our map are partly "
+        "a gift of geography, and partly the result of scientists knowing exactly where to look."
+    )
+with col_b:
+    if os.path.exists("antarctic_meteorites_2022.jpg"):
+        st.image(
+            "antarctic_meteorites_2022.jpg",
+            caption=(
+                "Map of where meteorites are most likely to be found in Antarctica. "
+                "Image: NASA Earth Observatory / Joshua Stevens, using data courtesy of "
+                "Tollenaar et al. (2022)."
+            ),
+            use_container_width=True,
+        )
+st.link_button(
+    "Explore real Antarctic meteorites in 3D (NASA Astromaterials 3D)",
+    "https://ares.jsc.nasa.gov/astromaterials3d/antarctic-meteorite.htm",
+)
+st.caption(
+    "Since 1976, teams from the Antarctic Search for Meteorites (ANSMET) have collected "
+    "meteorites from the ice every year. NASA has scanned many of them into 3D models "
+    "you can rotate and zoom."
+)
+
+
+# In[121]:
+
+
+st.header("What this means")
+st.markdown(
+    f"Antarctica is a small slice of Earth's land, yet it accounts for about "
+    f"{ant_share:.0%} of the meteorites in this dataset that have a known location. "
+    "That is not because more rocks fall there. It is because the ice preserves them, "
+    "makes them easy to spot, and because teams of scientists went there specifically to "
+    "look. This is a good reminder for anyone reading a map or a chart: data does not "
+    "just show the world, it shows how people chose to measure the world."
+)
+st.markdown(
+    "Archaeologists and anthropologists run into the same problem. Our picture of early "
+    "human history is built from the fossils that people have actually dug up, and fossils "
+    "turn up where researchers decide to dig and where conditions preserve bones. A "
+    "region with few fossils is not necessarily a region where few early humans lived. "
+    "It may simply be a region where nobody has searched as thoroughly. Meteorites and "
+    "fossils are very different things, but both datasets are shaped by curiosity, "
+    "technology, and effort. The next time you see a dataset, it is worth asking not only "
+    "what it shows, but who went looking, and where they never did."
+)
+
+
+# In[122]:
+
+
+st.header("Data source")
+st.markdown(
+    "NASA Open Data Portal, *Meteorite Landings* (compiled by The Meteoritical Society): "
+    "[https://data.nasa.gov/dataset/meteorite-landings]"
+    "(https://data.nasa.gov/dataset/meteorite-landings)"
+)
+
+
+# In[123]:
+
+
+st.header("Visualization sources")
+st.markdown(
+    """
+**Visualizations made by the author.** These four visualizations were created by the author using
+the NASA *Meteorite Landings* dataset cited above. The code that made
+them is in our public GitHub repository:https://github.com/iris1250/is445_streamlit_demo.
+
+**Visualizations from other creators (not made by the authors)**
+
+- **Fireball map:** NASA Jet Propulsion Laboratory, Center for Near Earth Object Studies.
+  (n.d.). *Fireball and bolide data* [Interactive map and data table].
+  https://cneos.jpl.nasa.gov/fireballs/
+- **Map of likely meteorite hotspots in Antarctica:** Hansen, K. (2022, March 9).
+  *Finding meteorite hotspots in Antarctica.* NASA Earth Observatory.
+  https://science.nasa.gov/earth/earth-observatory/finding-meteorite-hotspots-in-antarctica-149554/
+  Image credit: NASA Earth Observatory images by Joshua Stevens, using Landsat data from the
+  U.S. Geological Survey, MODIS data from NASA EOSDIS LANCE and GIBS/Worldview, and data
+  courtesy of Tollenaar et al. (2022), https://doi.org/10.1126/sciadv.abj8138
+- **3D meteorite models (linked, not reproduced):** NASA Astromaterials Research and
+  Exploration Science (ARES), Johnson Space Center. (n.d.). *Astromaterials 3D: Antarctic
+  meteorite collection.* https://ares.jsc.nasa.gov/astromaterials3d/antarctic-meteorite.htm
+"""
+)
+
+
+# In[ ]:
+
+
+
+
