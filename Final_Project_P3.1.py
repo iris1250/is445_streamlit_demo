@@ -68,7 +68,7 @@ df = load_data()
 raw = load_all()
 
 
-# In[126]:
+# In[127]:
 
 
 st.header("Explore every meteorite on Earth")
@@ -125,7 +125,6 @@ else:
     st.plotly_chart(fig, use_container_width=True)
     if len(view) > 8000:
         st.caption("For speed, only the 8,000 heaviest matching meteorites are drawn.")
-)
 
 
 # In[115]:
