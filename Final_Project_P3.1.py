@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[108]:
+# In[156]:
 
 
 import pandas as pd
@@ -10,30 +10,30 @@ import streamlit as st
 import os
 
 
-# In[109]:
+# In[157]:
 
 
 st.set_page_config(page_title="Rocks From the Sky", layout="wide")
 
 
-# In[110]:
+# In[158]:
 
 
 st.title("Rocks From the Sky: Where on Earth Do Meteorites Land?")
 st.caption("By: Yuhsuan Chen (Iris Chen) from Group52")
 
 
-# In[111]:
+# In[159]:
 
 
 st.markdown(
     "Every year, thousands of space rocks survive the fiery trip through our atmosphere "
     "and reach the ground. Scientists have catalogued more than 45,000 of them. "
-    "Where do they turn up, and what are they made of? Explore the map below to find out."
+    "Where do they turn up, and why do some places seem to have so many? Explore the map below to find out."
 )
 
 
-# In[112]:
+# In[160]:
 
 
 def load_data():
@@ -50,7 +50,7 @@ def load_data():
     return df
 
 
-# In[113]:
+# In[161]:
 
 
 def load_all():
@@ -68,7 +68,7 @@ df = load_data()
 raw = load_all()
 
 
-# In[127]:
+# In[162]:
 
 
 st.header("Explore every meteorite on Earth")
@@ -111,7 +111,7 @@ else:
         hover_data={"year": True, "recclass": True, "mass_kg": ":.2f",
                     "lat": False, "lon": False},
         labels={"recclass": "Type", "mass_kg": "Weight (kg)", "year": "Year"},
-        color_discrete_map={"Seen falling": "blue", "Found later": "orange"},
+        color_discrete_map={"Seen falling": "#E4572E", "Found later": "#2E86AB"},
         projection="natural earth",
         title="Where meteorites have been recovered (bigger dot = heavier rock)",
     )
@@ -127,7 +127,7 @@ else:
         st.caption("For speed, only the 8,000 heaviest matching meteorites are drawn.")
 
 
-# In[115]:
+# In[163]:
 
 
 st.header("A map of rocks... or a map of people looking?")
@@ -143,7 +143,7 @@ st.markdown(
 )
 
 
-# In[116]:
+# In[164]:
 
 
 st.header("Meteorite discoveries over time")
@@ -180,7 +180,7 @@ st.markdown(
 )
 
 
-# In[117]:
+# In[165]:
 
 
 st.header("Seen falling vs. found later")
@@ -189,25 +189,29 @@ raw["decade"] = (raw.year // 10) * 10
 by_decade = (
     raw.groupby(["decade", "How it was discovered"]).size().reset_index(name="count")
 )
-log_scale = st.checkbox("Use a log scale (makes the smaller line easier to see)", value=True)
 
 fig2 = px.line(
     by_decade, x="decade", y="count",
     color="How it was discovered", markers=True,
     color_discrete_map={"Seen falling": "#E4572E", "Found later": "#2E86AB"},
-    labels={"decade": "Decade", "count": "Meteorites recorded",
+    labels={"decade": "Decade", "count": "Meteorites recorded (each step up = 10 times more)",
             "How it was discovered": "How it was discovered"},
     title="Meteorites per decade: seen falling vs. found later",
 )
 fig2.update_traces(line=dict(width=3), marker=dict(size=9))
-if log_scale:
-    fig2.update_yaxes(type="log")
+
+fig2.update_yaxes(type="log", dtick=1)
 fig2.update_layout(
     height=500, font=dict(size=16), title_font_size=22,
     legend=dict(font_size=15, title_font_size=16),
     margin=dict(l=0, r=0, t=60, b=0),
 )
 st.plotly_chart(fig2, use_container_width=True)
+st.caption(
+    "How to read the vertical axis: each gridline is 10 times higher than the one below it "
+    "(10, 100, 1,000, 10,000). I stretch the axis this way so both lines fit on one chart. "
+    "Without it, the orange line would look like a flat line at the bottom."
+)
 
 st.markdown(
     "This chart splits the records into two groups. The orange line shows meteorites that "
@@ -221,7 +225,7 @@ st.markdown(
 )
 
 
-# In[125]:
+# In[166]:
 
 
 st.header("A different way to count: fireballs seen from above")
@@ -231,7 +235,7 @@ st.markdown(
     "the bright flash of a large meteor, called a fireball, as it burns up in the "
     "atmosphere, and nobody needs to be standing nearby for that to count. NASA's Center "
     "for Near Earth Object Studies maps these events, with larger dots for more energetic "
-    "ones. Compare this map with our meteorite map above. A fireball is not the same thing "
+    "ones. Compare this map with my meteorite map above. A fireball is not the same thing "
     "as a meteorite on the ground, because most of them burn up completely, so the two "
     "maps measure different things. Still, putting them side by side is a good reminder "
     "that how we detect something shapes the picture we end up seeing."
@@ -252,12 +256,13 @@ st.link_button(
 )
 
 
-# In[119]:
+# In[167]:
 
 
 st.header("Where did the searching happen?")
 
-located = raw.dropna(subset=["lat"]).copy()
+located = raw.dropna(subset=["lat", "lon"]).copy()
+located = located[~((located.lat == 0) & (located.lon == 0))]
 located["Region"] = located.lat.apply(
     lambda x: "Antarctica" if x < -60 else "Rest of the world"
 )
@@ -286,7 +291,7 @@ st.caption(
 )
 
 
-# In[120]:
+# In[168]:
 
 
 st.header("Why is Antarctica such a good hunting ground?")
@@ -309,7 +314,7 @@ with col_a:
         "shows the limits: if the ice gets too warm, meteorites sink out of sight, and if "
         "the ice moves too fast, the rocks are carried away before they can pile up. "
         "NASA's Earth Observatory notes that scientists estimate up to 300,000 more "
-        "meteorites may still be waiting on the ice. So the hotspots on our map are partly "
+        "meteorites may still be waiting on the ice. So the hotspots on my map are partly "
         "a gift of geography, and partly the result of scientists knowing exactly where to look."
     )
 with col_b:
@@ -334,7 +339,7 @@ st.caption(
 )
 
 
-# In[121]:
+# In[169]:
 
 
 st.header("What this means")
@@ -358,18 +363,17 @@ st.markdown(
 )
 
 
-# In[122]:
+# In[170]:
 
 
 st.header("Data source")
 st.markdown(
-    "NASA Open Data Portal, *Meteorite Landings* (compiled by The Meteoritical Society): "
-    "[https://data.nasa.gov/dataset/meteorite-landings]"
-    "(https://data.nasa.gov/dataset/meteorite-landings)"
+    "The Meteoritical Society. (n.d.). *Meteorite landings* [Data set]. NASA Open Data Portal. "
+    "https://data.nasa.gov/dataset/meteorite-landings"
 )
 
 
-# In[123]:
+# In[171]:
 
 
 st.header("Visualization sources")
@@ -377,7 +381,7 @@ st.markdown(
     """
 **Visualizations made by the author.** These four visualizations were created by the author using
 the NASA *Meteorite Landings* dataset cited above. The code that made
-them is in our public GitHub repository:https://github.com/iris1250/is445_streamlit_demo.
+them is in my public GitHub repository:https://github.com/iris1250/is445_streamlit_demo.
 
 **Visualizations from other creators (not made by the authors)**
 
