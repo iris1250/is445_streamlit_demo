@@ -20,7 +20,7 @@ st.set_page_config(page_title="Rocks From the Sky", layout="centered")
 # In[25]:
 
 
-st.title("Rocks From the Sky: Do We Find Them Where They Fall?")
+st.title("Where We Look Shapes What We Find: Mapping Meteorite Discoveries")
 st.caption("By: Yuhsuan Chen (Iris Chen) from Group52")
 
 
@@ -132,14 +132,6 @@ else:
         margin=dict(l=0, r=0, t=60, b=0),
     )
     st.plotly_chart(fig, use_container_width=True)
-    st.caption(
-        "How to read this map: each dot is an area about 5° of latitude by 5° of "
-        "longitude, not a single meteorite. Brighter colors mean more records, and "
-        "hovering shows the count. Unlike the map above, this one includes all "
-        f"{len(view):,} meteorites that match your filters. The color scale is "
-        "logarithmic (log10 of count + 1), so equal color steps mean multiplying. "
-    )
-
     bins = view.assign(lat=(view.lat / 5).round() * 5, lon=(view.lon / 5).round() * 5)
     bins = bins.groupby(["lat", "lon"]).size().reset_index(name="count")
     bins["log_count"] = np.log10(bins["count"] + 1)
@@ -152,6 +144,13 @@ else:
     )
     dens.update_layout(height=500, margin=dict(l=0, r=0, t=60, b=0))
     st.plotly_chart(dens, use_container_width=True)
+    st.caption(
+        "How to read this map: each dot is an area about 5° of latitude by 5° of "
+        "longitude, not a single meteorite. Brighter colors mean more records, and "
+        "hovering shows the count. Unlike the map above, this one includes all "
+        f"{len(view):,} meteorites that match your filters. The color scale is "
+        "logarithmic (log10 of count + 1), so equal color steps mean multiplying. "
+    )
 
 
 # In[30]:
@@ -371,24 +370,30 @@ st.caption(
 
 st.header("Conclusion")
 st.markdown(
-    "This project asked where meteorites turn up and why some places have so many. "
-    "The answer depends as much on people as on space. Meteorite records grew sharply "
-    "in the late twentieth century, and that growth came mainly from rocks found on "
-    "the ground, not from more falls being witnessed."
+    "The maps and charts show that meteorite records tell us where people have found "
+    "and documented meteorites, not simply where meteorites have fallen. The sharp rise "
+    "in recorded discoveries over time comes mainly from meteorites found during "
+    "organized searches. This suggests that the pattern in the dataset reflects changes 
+    "in search effort and reporting as well as events in space."
 )
 st.markdown(
-    f"Antarctica shows this clearly. It holds about {ant_share:.0%} of the records from "
-    "1800 onward that have a known location. Dark rocks are easy to spot on ice, the "
-    "cold helps preserve them, moving ice gathers them in certain places, and teams "
-    "return to search for them. Empty areas on the map therefore do not mean that "
-    "nothing fell there."
+    "Antarctica illustrates how strongly the environment can shape those records. Its "
+    "ice helps preserve meteorites, makes dark rocks easier to spot, and can gather "
+    "them in locations where search teams return year after year. As a result, a "
+    "crowded area on the map can reflect favorable conditions for finding meteorites, "
+    "while a sparse area does not mean that meteorites never fell there."
 )
 st.markdown(
-    "The data also has limits. It is a historical snapshot, some records lack a weight "
-    "or usable location, and showing only the heaviest meteorites changes the pattern "
-    "we see. Archaeologists face a similar problem, since known fossils reflect where "
-    "bones survived and where researchers dug. When reading any map, it is worth asking "
-    "what was recorded, what was left out, and who went looking."
+    "These findings have limits: the dataset is a historical record, some entries lack "
+    "the information needed for particular analyses, and the map includes only "
+    "discoveries with usable locations and weights. The project's main takeaway is "
+    "that meteorite maps are also maps of preservation, access, and human attention. "
+    "More broadly, scientific records are shaped by the tools and methods researchers "
+    "use. New technologies can make it possible to detect, study, and understand things "
+    "that were previously difficult to observe—from meteorites to changes in Earth's "
+    "environment and beyond. To understand what a dataset shows, we should consider "
+    "both the subject being studied and how advances in science and technology shape "
+    "what can be discovered."
 )
 
 
