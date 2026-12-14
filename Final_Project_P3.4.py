@@ -373,7 +373,7 @@ st.markdown(
     "The maps and charts show that meteorite records tell us where people have found "
     "and documented meteorites, not simply where meteorites have fallen. The sharp rise "
     "in recorded discoveries over time comes mainly from meteorites found during "
-    "organized searches. This suggests that the pattern in the dataset reflects changes 
+    "organized searches. This suggests that the pattern in the dataset reflects changes" 
     "in search effort and reporting as well as events in space."
 )
 st.markdown(
