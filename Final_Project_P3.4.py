@@ -146,7 +146,7 @@ else:
     st.plotly_chart(dens, use_container_width=True)
     st.caption(
         "How to read this map: each dot is an area about 5° of latitude by 5° of "
-        "longitude, not a single meteorite. Brighter colors mean more records, and "
+        "longitude, not a single meteorite. Darker colors mean more records, and "
         "hovering shows the count. Unlike the map above, this one includes all "
         f"{len(view):,} meteorites that match your filters. The color scale is "
         "logarithmic (log10 of count + 1), so equal color steps mean multiplying. "
