@@ -20,7 +20,7 @@ st.set_page_config(page_title="Rocks From the Sky", layout="centered")
 # In[25]:
 
 
-st.title("Where We Look Shapes What We Find: Mapping Meteorite Discoveries")
+st.title("Buried in the Earth, Brought to Light")
 st.caption("By: Yuhsuan Chen (Iris Chen) from Group52")
 
 
